@@ -15,7 +15,8 @@
     "zod": "^4.4.3"
   },
   "scripts": {
-    "dev": "tsx watch src/server.ts"
+    "dev": "tsx watch src/server.ts",
+    "seed": "tsx watch prisma/seed.ts"
   },
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",
