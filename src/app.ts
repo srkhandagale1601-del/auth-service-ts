@@ -1,5 +1,6 @@
 import express from "express";
 import authRoutes from "./modules/auth/auth.routes";
+import userRoutes from "./modules/user/user.routes";
 import erroHandler from "./middlewares/errorHandler";
 const app = express();
 app.use(express.json());
@@ -10,5 +11,6 @@ app.get("/health",(req,res)=>{
     });
 })
 app.use("/api/v1/auth",authRoutes);
+app.use("/api/v1/auth",userRoutes);
 app.use(erroHandler);
 export default app;
