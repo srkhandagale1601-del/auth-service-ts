@@ -11,6 +11,6 @@ app.get("/health",(req,res)=>{
     });
 })
 app.use("/api/v1/auth",authRoutes);
-app.use("/api/v1/auth",userRoutes);
+app.use("/api/v1/users",userRoutes);
 app.use(erroHandler);
 export default app;

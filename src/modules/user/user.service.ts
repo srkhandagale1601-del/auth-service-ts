@@ -1,6 +1,7 @@
 import { AppError } from "../../utils/errors/AppError";
 import prisma from "../../utils/prisma";
 import bcrypt from "bcrypt";
+import { generateToken } from "../auth/jwt";
 
 class UserService{
     async login(
@@ -19,7 +20,21 @@ class UserService{
             if(!isMatch){
                 throw new AppError("Invalid Password",401);
             }
-            return user;
+            const payload = {
+                userId: user.id,
+                email: user.email,
+                role: user.role
+            };
+            const token = generateToken(payload);
+            return {
+                token,
+                user:{
+                    id:user.id,
+                    name:user.name,
+                    email:user.email,
+                    role:user.role
+                }
+            };
         }
     }
 }

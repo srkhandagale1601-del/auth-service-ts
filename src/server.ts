@@ -1,5 +1,7 @@
 import app from "./app";
-const port = 5000;
+import {config} from "./config/env";
+
+const port = config.PORT;
 
 app.listen(port,()=>{
     console.log(`Server running on Port: ${port}`);
