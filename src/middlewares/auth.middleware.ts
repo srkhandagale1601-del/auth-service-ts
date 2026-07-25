@@ -2,7 +2,7 @@ import { AppError } from '../utils/errors/AppError';
 import { verifyToken } from '../modules/auth/jwt';
 import asyncHandler from '../utils/asyncHandler';
 import { Request, Response, NextFunction } from 'express';
-
+import authService from '../modules/auth/auth.service';
 
 
 export  const authMiddleware= asyncHandler((req: Request,res: Response,next: NextFunction) =>{
@@ -21,4 +21,15 @@ export  const authMiddleware= asyncHandler((req: Request,res: Response,next: Nex
     
     req.user = decodedToken;
     next();
+});
+export const refreshToken = asyncHandler(async (req, res) => {
+  const { refreshToken } = req.body;
+
+  if (!refreshToken) {
+    throw new AppError("Refresh token is required", 401);
+  }
+
+  const tokens = await authService.refresh(refreshToken);
+
+  res.json(tokens);
 });

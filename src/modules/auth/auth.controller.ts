@@ -1,7 +1,9 @@
+
 import authService from "./auth.service";
 import registerSchema from "./auth.validation";
 import {AppError} from "../../utils/errors/AppError"
 import asyncHandler from "../../utils/asyncHandler";
+
 class AuthController {
   register = asyncHandler(async(req,res)=>{
     const validatedResult = registerSchema.safeParse(req.body);
@@ -26,6 +28,23 @@ class AuthController {
     }
     
   });
+  refresh = asyncHandler(async (req,res) => {
+
+    if (!req.body) {
+        throw new AppError("Request body is missing", 400);
+    }
+
+    const { refreshToken } = req.body;
+
+    if (!refreshToken) {
+        throw new AppError("Refresh token is required", 401);
+    }
+
+    const result = await authService.refresh(refreshToken);
+
+    res.status(200).json(result);
+});
+  
 }
 
 export default new AuthController();

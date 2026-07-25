@@ -1,5 +1,8 @@
 import prisma from "../../utils/prisma";
 import bcrypt from "bcrypt";
+import { generateToken, verifyRefreshToken } from "./jwt";
+import { AppError } from "../../utils/errors/AppError";
+import crypto from "crypto";
 class AuthService{
     async register(
         name:string,
@@ -25,5 +28,48 @@ class AuthService{
         });
         return result;
     }
+    async refresh(refreshToken: string) {
+    verifyRefreshToken(refreshToken);
+
+    // Hash refresh token
+    const tokenHash = crypto
+      .createHash("sha256")
+      .update(refreshToken)
+      .digest("hex");
+
+    // Find in database
+    const storedToken = await prisma.refreshToken.findUnique({
+      where: {
+        tokenHash,
+      },
+      include: {
+        user: true,
+      },
+    });
+
+    if (!storedToken) {
+      throw new AppError("Invalid refresh token", 401);
+    }
+
+    if (storedToken.revokedAt) {
+      throw new AppError("Refresh token revoked", 401);
+    }
+
+    if (storedToken.expiresAt < new Date()) {
+      throw new AppError("Refresh token expired", 401);
+    }
+
+    // Generate new access token
+    const accessToken = generateToken({
+      userId: storedToken.user.id,
+      email: storedToken.user.email,
+      role: storedToken.user.role,
+    });
+
+    return {
+      accessToken,
+    };
+  }
+
 }
 export default new AuthService();

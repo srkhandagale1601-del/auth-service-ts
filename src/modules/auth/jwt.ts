@@ -6,13 +6,41 @@ interface TokenPayload extends JwtPayload {
     email:string,
     role:string
 }
+interface RefreshPayload extends JwtPayload{
+    userId:string,
+}
 const jwtSecret = config.JWT_SECRET as string;
-console.log("JWT_SECRET:", config.JWT_SECRET);
 export function generateToken(payload:TokenPayload){
-    return jwt.sign(payload, jwtSecret, {
-        expiresIn: config.ACCESS_TOKEN_EXPIRY,
-    });
+    return jwt.sign(
+    {
+      ...payload,
+      type: "access",
+    },
+    jwtSecret,
+    {
+      expiresIn: config.ACCESS_TOKEN_EXPIRY,
+    }
+  );
+
+}
+
+const jwtRefreshSecret = config.JWT_REFRESH_TOKEN as string;
+export function generateRefreshToken(payload: RefreshPayload){
+    return jwt.sign(
+    {
+      ...payload,
+      type: "refresh",
+    },
+    jwtRefreshSecret,
+    {
+      expiresIn: config.REFRESH_TOKEN_EXPIRY,
+    }
+  );
 }
 export function verifyToken(token:string):TokenPayload{
     return jwt.verify(token,jwtSecret) as TokenPayload;
+}
+
+export function verifyRefreshToken(token: string):RefreshPayload{
+    return jwt.verify(token,jwtRefreshSecret)as RefreshPayload;
 }

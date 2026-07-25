@@ -1,7 +1,8 @@
 import { AppError } from "../../utils/errors/AppError";
 import prisma from "../../utils/prisma";
 import bcrypt from "bcrypt";
-import { generateToken } from "../auth/jwt";
+import crypto from "crypto"
+import { generateRefreshToken, generateToken,verifyRefreshToken } from "../auth/jwt";
 
 class UserService{
     async login(
@@ -25,9 +26,25 @@ class UserService{
                 email: user.email,
                 role: user.role
             };
+            
             const token = generateToken(payload);
+            const refreshToken = generateRefreshToken({
+                userId:user.id
+            });
+            const tokenHash = crypto.createHash("sha256")
+                                .update(refreshToken)
+                                .digest("hex");
+            await prisma.refreshToken.create({
+                data:{
+                    userId:user.id,
+                    tokenHash,
+                    createdAt: new Date(Date.now()),
+                    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+                }
+            });
             return {
                 token,
+                refreshToken,
                 user:{
                     id:user.id,
                     name:user.name,
