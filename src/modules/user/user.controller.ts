@@ -36,6 +36,40 @@ class UserController{
             data: user
         });
     });
+
+    deleteUser = asyncHandler(async(req:Request,res:Response)=>{
+        const user = await prisma.user.findUnique({
+            where:{
+                id: (req.user as any).userId
+            }
+        });
+
+        if(!user){
+            throw new AppError("User doesnt Exists.",204);
+        }
+        
+        await prisma.user.delete({
+            where:{
+                id:user.id                
+            }
+        });
+
+        res.status(200).json({message:"User deleted SuccessFully"});
+
+     });
+     dashboard = asyncHandler(async(req:Request,res:Response)=>{
+        const user = await prisma.user.findUnique({
+            where:{
+                id: (req.user as any).userId
+            }
+        });
+
+        if(!user){
+            throw new AppError("User doesnt exists",203);
+        }
+
+        res.status(200).json({message:"Welcome Admin"});
+     });
 }
 
 export default new UserController();
