@@ -28,6 +28,7 @@ class AuthService{
         });
         return result;
     }
+    
     async refresh(refreshToken: string) {
     verifyRefreshToken(refreshToken);
 
@@ -69,7 +70,41 @@ class AuthService{
     return {
       accessToken,
     };
-  }
+    }
 
+    async logout(refreshToken: string){
+        verifyRefreshToken(refreshToken);
+
+        const tokenHash = crypto
+            .createHash("sha256")
+            .update(refreshToken)
+            .digest("hex");
+
+        const storedToken = await prisma.refreshToken.findUnique({
+            where:{
+                tokenHash,
+            },
+        });
+
+        if(!storedToken){
+            throw new AppError("Invalid Refresh Token",401);
+        }
+
+        if(storedToken.revokedAt){
+            throw new AppError("Already logout",401);
+        }
+
+        await prisma.refreshToken.update({
+            where:{
+                id:storedToken.id,
+            },
+            data:{
+                revokedAt:new Date(Date.now())
+            }
+        });
+        return {
+            message: "Logged out successfully",
+        };
+    }
 }
 export default new AuthService();
