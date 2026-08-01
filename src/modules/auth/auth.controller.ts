@@ -1,6 +1,5 @@
-
 import authService from "./auth.service";
-import registerSchema from "./auth.validation";
+import { registerSchema, forgotPasswordSchema } from "./auth.validation";
 import {AppError} from "../../utils/errors/AppError"
 import asyncHandler from "../../utils/asyncHandler";
 
@@ -28,6 +27,7 @@ class AuthController {
     }
     
   });
+
   refresh = asyncHandler(async (req,res) => {
 
     if (!req.body) {
@@ -43,7 +43,8 @@ class AuthController {
     const result = await authService.refresh(refreshToken);
 
     res.status(200).json(result);
-});
+  });
+
   logout = asyncHandler(async(req,res)=>{
     if(!req.body){
         throw new AppError("Request is missing",400);
@@ -57,6 +58,31 @@ class AuthController {
     const result = await authService.logout(refreshToken);
 
     res.status(200).json(result)
+  });
+  
+  forgotPassword = asyncHandler(async (req, res) => {
+    const validatedResult = forgotPasswordSchema.safeParse(req.body);
+
+    if (!validatedResult.success) {
+        const message = validatedResult.error.issues
+            .map(issue => issue.message)
+            .join(", ");
+
+        throw new AppError(message, 400);
+    }
+
+    const result = await authService.forgotPassword(
+        validatedResult.data.email
+    );
+
+    res.status(200).json(result);
+  });
+
+  resetPassword = asyncHandler(async(req,res)=>{
+    const {token,password} = req.body;
+    const result = await authService.resetPassword(token,password);
+
+    res.status(200).json(result);
   });
 }
 

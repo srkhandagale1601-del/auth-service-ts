@@ -1,6 +1,5 @@
 import jwt,{JwtPayload} from "jsonwebtoken";
 import { config } from "../../config/env";
-
 interface TokenPayload extends JwtPayload {
     userId : string,
     email:string,

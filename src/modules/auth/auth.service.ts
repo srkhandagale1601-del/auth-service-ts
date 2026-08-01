@@ -3,6 +3,7 @@ import bcrypt from "bcrypt";
 import { generateToken, verifyRefreshToken } from "./jwt";
 import { AppError } from "../../utils/errors/AppError";
 import crypto from "crypto";
+import { hex } from "zod";
 class AuthService{
     async register(
         name:string,
@@ -104,6 +105,91 @@ class AuthService{
         });
         return {
             message: "Logged out successfully",
+        };
+    }
+
+    async forgotPassword(email: string) {
+    const existing = await prisma.user.findUnique({
+        where: { email },
+    });
+
+    console.log("Searching:", email);
+    console.log("Found:", existing);
+
+    if (!existing) {
+        return {
+            message:
+                "If an account with that email exists, a password reset link has been sent.",
+        };
+    }
+
+    await prisma.passwordResetToken.deleteMany({
+        where: {
+            userId: existing.id,
+        },
+    });
+
+    console.log("Old tokens deleted");
+
+    const rawToken = crypto.randomBytes(32).toString("hex");
+
+    const tokenHash = crypto
+        .createHash("sha256")
+        .update(rawToken)
+        .digest("hex");
+
+    const createdToken = await prisma.passwordResetToken.create({
+        data: {
+            tokenHash,
+            userId: existing.id,
+            expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+        },
+    });
+
+    console.log("Created token:", createdToken);
+
+    return {
+        message:
+            "If an account with that email exists, a password reset link has been sent.",
+        resetToken: rawToken,
+        };
+    }
+
+    async resetPassword(token:string,password:string){
+        const tokenHash  = crypto.createHash("sha256").update(token).digest("hex");
+
+        const resetToken = await prisma.passwordResetToken.findUnique({
+            where:{
+                tokenHash
+            },
+        });
+
+        if(!resetToken){
+            throw new AppError("Invalid Token",400);
+        }
+        if(resetToken.expiresAt < new Date()){
+            throw new AppError("Token expired",400);
+        }
+
+        const passwordHash = await bcrypt.hash(password, 10);
+
+        await prisma.user.update({
+            where:{
+                id:resetToken.userId
+            },
+            data:{
+                passwordHash
+            }
+        });
+
+        await prisma.passwordResetToken.delete({
+            where: {
+                id: resetToken.id,
+            },
+        });
+
+        return {
+            message: "Password reset successful",
         };
     }
 }

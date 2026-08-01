@@ -6,4 +6,8 @@ export const registerSchema = z.object({
     password: z.string().min(8)
 });
 
-export default registerSchema;
+export const forgotPasswordSchema = z.object({
+    email: z.email()
+});
+
+export default { registerSchema, forgotPasswordSchema};
