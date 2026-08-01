@@ -10,4 +10,7 @@ export const forgotPasswordSchema = z.object({
     email: z.email()
 });
 
-export default { registerSchema, forgotPasswordSchema};
+export const verifyEmailSchema = z.object({
+    token: z.string().min(1, "Verification token is required"),
+});
+export default { registerSchema, forgotPasswordSchema,verifyEmailSchema};

@@ -3,7 +3,6 @@ import bcrypt from "bcrypt";
 import { generateToken, verifyRefreshToken } from "./jwt";
 import { AppError } from "../../utils/errors/AppError";
 import crypto from "crypto";
-import { hex } from "zod";
 class AuthService{
     async register(
         name:string,
@@ -27,7 +26,27 @@ class AuthService{
                 passwordHash
             }
         });
-        return result;
+        
+        const rawToken = crypto.randomBytes(32).toString("hex");
+
+        const tokenHash = crypto
+            .createHash("sha256")
+            .update(rawToken)
+            .digest("hex");
+
+        await prisma.emailVerificationToken.create({
+            data: {
+                tokenHash,
+                userId: result.id,
+                expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+            },
+        });
+        
+        return {
+            message: "User registered successfully.",
+            result,
+            verificationToken: rawToken,
+        };
     }
     
     async refresh(refreshToken: string) {
@@ -190,6 +209,54 @@ class AuthService{
 
         return {
             message: "Password reset successful",
+        };
+    }
+
+    async verifyEmail(token:string){
+        const tokenHash = crypto
+            .createHash("sha256")
+            .update(token)
+            .digest("hex");
+        
+        const verificationToken = await prisma.emailVerificationToken.findUnique({
+            where: {
+                tokenHash,
+            },
+        });
+
+        if (!verificationToken) {
+            throw new AppError("Invalid verification token", 400);
+        }
+
+        if(verificationToken.usedAt){
+            throw new AppError("Token already used.",400);
+        }
+
+        if(verificationToken.expiresAt < new Date()){
+            throw new AppError("Verification token has expired", 400);
+        }
+
+        await prisma.user.update({
+            where: {
+                id: verificationToken.userId,
+            },
+            data: {
+                isVerified: true,
+            },
+        });
+
+
+        await prisma.emailVerificationToken.update({
+            where: {
+                id: verificationToken.id,
+            },
+            data: {
+                usedAt: new Date(),
+            },
+        });
+
+        return {
+            message: "Email verified successfully.",
         };
     }
 }
